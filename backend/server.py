@@ -685,6 +685,65 @@ async def delete_legal_badge(badge_id: str, current_user: User = Depends(get_cur
     await db.legal_badges.update_one({"id": badge_id}, {"$set": {"is_active": False}})
     return {"message": "Badge deleted"}
 
+# ============ CALENDAR ENDPOINTS ============
+
+@api_router.get("/calendar/holidays")
+async def get_holidays(month: int, year: int):
+    """دریافت تعطیلات یک ماه خاص (شمسی)"""
+    holidays = persian_calendar.get_holidays_in_month(year, month)
+    return holidays
+
+@api_router.get("/calendar/check-holiday")
+async def check_holiday(date: str):
+    """بررسی تعطیل بودن یک تاریخ (میلادی)"""
+    is_holiday, holiday_name = persian_calendar.is_holiday(date)
+    jalali_date = persian_calendar.gregorian_to_jalali(date)
+    formatted_date = persian_calendar.format_jalali_date(date, include_weekday=True)
+    
+    return {
+        "gregorian_date": date,
+        "jalali_date": jalali_date,
+        "formatted_date": formatted_date,
+        "is_holiday": is_holiday,
+        "holiday_name": holiday_name,
+        "is_friday": persian_calendar.is_friday(date)
+    }
+
+@api_router.get("/calendar/current")
+async def get_current_date():
+    """دریافت تاریخ فعلی به شمسی"""
+    jalali_date = persian_calendar.get_current_jalali_date()
+    month, year = persian_calendar.get_jalali_month_year()
+    month_name = persian_calendar.get_month_name(month)
+    
+    return {
+        "jalali_date": jalali_date,
+        "month": month,
+        "year": year,
+        "month_name": month_name,
+        "formatted": f"{jalali_date.split('/')[2]} {month_name} {year}"
+    }
+
+@api_router.post("/calendar/convert")
+async def convert_date(gregorian: Optional[str] = None, jalali: Optional[str] = None):
+    """تبدیل تاریخ میلادی به شمسی یا بالعکس"""
+    if gregorian:
+        jalali_result = persian_calendar.gregorian_to_jalali(gregorian)
+        formatted = persian_calendar.format_jalali_date(gregorian, include_weekday=True)
+        return {
+            "gregorian": gregorian,
+            "jalali": jalali_result,
+            "formatted": formatted
+        }
+    elif jalali:
+        gregorian_result = persian_calendar.jalali_to_gregorian(jalali)
+        return {
+            "jalali": jalali,
+            "gregorian": gregorian_result
+        }
+    else:
+        raise HTTPException(status_code=400, detail="Either gregorian or jalali date required")
+
 # ============ DASHBOARD STATS ============
 
 @api_router.get("/dashboard/stats")
