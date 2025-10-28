@@ -17,6 +17,10 @@ from passlib.context import CryptContext
 import random
 import jdatetime
 from persiantools.jdatetime import JalaliDate, JalaliDateTime
+from calendar_utils import PersianCalendar
+
+# Initialize Persian Calendar
+persian_calendar = PersianCalendar()
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
