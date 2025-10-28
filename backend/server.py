@@ -436,13 +436,9 @@ def calculate_hours(check_in: str, check_out: str, work_start: str, work_end: st
     if check_out_time.hour >= 22 or check_out_time.hour < 6:
         night_shift_hours = overtime_hours * 0.5
     
-    # Holiday hours (Friday)
-    try:
-        date_obj = dt.strptime(date_str, "%Y-%m-%d")
-        is_friday = date_obj.weekday() == 4
-        holiday_hours = total_hours if is_friday else 0
-    except:
-        holiday_hours = 0
+    # Holiday hours - بررسی با تقویم فارسی
+    is_holiday_day, holiday_name = persian_calendar.is_holiday(date_str)
+    holiday_hours = total_hours if is_holiday_day else 0
     
     return {
         "regular_hours": round(regular_hours, 2),
@@ -450,7 +446,9 @@ def calculate_hours(check_in: str, check_out: str, work_start: str, work_end: st
         "night_shift_hours": round(night_shift_hours, 2),
         "holiday_hours": round(holiday_hours, 2),
         "is_late": is_late,
-        "late_minutes": late_minutes
+        "late_minutes": late_minutes,
+        "is_holiday": is_holiday_day,
+        "holiday_name": holiday_name
     }
 
 @api_router.post("/working-hours")
